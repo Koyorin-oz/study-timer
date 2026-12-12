@@ -1,308 +1,63 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Study Timer & To-Do</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Focus Studio — Pomodoro, tasks & study planner</title>
+  <meta name="description" content="A free Pomodoro timer, task manager, revision planner and focus stats dashboard for students and professionals.">
+  <meta name="theme-color" content="#0b0d12">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="app-header">
-    <h1>Study Timer</h1>
-    <nav class="tabs">
-      <button class="tab active" data-view="timer">Timer</button>
-      <button class="tab" data-view="tasks">Tasks</button>
-      <button class="tab" data-view="stats">Stats</button>
-    </nav>
-    <button id="theme-toggle" aria-label="Toggle dark mode">🌙</button>
-  </header>
-
-  <main>
-    <!-- TIMER SCREEN -->
-    <section id="timer" class="view active">
-      <p id="mode-label">Focus</p>
-      <p id="time-display">25:00</p>
-      <div class="controls">
-        <button id="start-btn">Start</button>
-        <button id="pause-btn">Pause</button>
-        <button id="reset-btn">Reset</button>
+  <div class="app">
+    <!-- Sidebar (desktop & tablet) -->
+    <aside class="sidebar">
+      <a href="#dashboard" class="brand" aria-label="Focus Studio home">
+        <span class="brand-mark"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M16 3a13 13 0 0 1 13 13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="16" r="4" fill="currentColor"/></svg></span>
+        <span class="brand-name">Focus Studio</span>
+      </a>
+      <nav id="nav" class="nav" aria-label="Main"></nav>
+      <div class="sidebar-foot">
+        <a href="#timer" id="mini-timer" class="mini-timer" hidden>
+          <span class="mt-dot"></span>
+          <span class="mt-text"><span class="mt-time">25:00</span><span class="mt-label">Focus</span></span>
+        </a>
+        <button class="nav-item music-toggle" data-music-toggle title="Music (M)">
+          <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+          <span>Music</span>
+        </button>
       </div>
-    </section>
+    </aside>
 
-    <!-- TASKS SCREEN -->
-    <section id="tasks" class="view">
-      <form id="task-form">
-        <input type="text" id="task-input" placeholder="What do you need to do?" required>
+    <!-- Page content goes here (drawn by js/app.js) -->
+    <main class="main">
+      <div id="view" class="page"></div>
+    </main>
 
-        <select id="task-subject">
-          <optgroup label="IGCSE">
-            <option value="IGCSE Accounting">Accounting</option>
-            <option value="IGCSE Agriculture">Agriculture</option>
-            <option value="IGCSE Arabic">Arabic</option>
-            <option value="IGCSE Art and Design">Art and Design</option>
-            <option value="IGCSE Bahasa Indonesia">Bahasa Indonesia</option>
-            <option value="IGCSE Biology">Biology</option>
-            <option value="IGCSE Business">Business</option>
-            <option value="IGCSE Business Studies">Business Studies</option>
-            <option value="IGCSE Chemistry">Chemistry</option>
-            <option value="IGCSE Chinese">Chinese</option>
-            <option value="IGCSE Commerce">Commerce</option>
-            <option value="IGCSE Computer Science">Computer Science</option>
-            <option value="IGCSE Design and Technology">Design and Technology</option>
-            <option value="IGCSE Drama">Drama</option>
-            <option value="IGCSE Economics">Economics</option>
-            <option value="IGCSE English as a Second Language">English as a Second Language</option>
-            <option value="IGCSE English First Language">English First Language</option>
-            <option value="IGCSE English Language">English Language</option>
-            <option value="IGCSE English Literature">English Literature</option>
-            <option value="IGCSE Enterprise">Enterprise</option>
-            <option value="IGCSE Environmental Management">Environmental Management</option>
-            <option value="IGCSE Food and Nutrition">Food and Nutrition</option>
-            <option value="IGCSE French">French</option>
-            <option value="IGCSE Further Pure Mathematics">Further Pure Mathematics</option>
-            <option value="IGCSE Geography">Geography</option>
-            <option value="IGCSE German">German</option>
-            <option value="IGCSE Global Citizenship">Global Citizenship</option>
-            <option value="IGCSE Global Perspectives">Global Perspectives</option>
-            <option value="IGCSE Greek">Greek</option>
-            <option value="IGCSE History">History</option>
-            <option value="IGCSE Human Biology">Human Biology</option>
-            <option value="IGCSE Information and Communication Technology">Information and Communication Technology</option>
-            <option value="IGCSE Islamic Studies">Islamic Studies</option>
-            <option value="IGCSE Islamiyat">Islamiyat</option>
-            <option value="IGCSE Italian">Italian</option>
-            <option value="IGCSE Japanese">Japanese</option>
-            <option value="IGCSE Latin">Latin</option>
-            <option value="IGCSE Malay">Malay</option>
-            <option value="IGCSE Marine Science">Marine Science</option>
-            <option value="IGCSE Mathematics">Mathematics</option>
-            <option value="IGCSE Mathematics Additional">Mathematics Additional</option>
-            <option value="IGCSE Mathematics International">Mathematics International</option>
-            <option value="IGCSE Music">Music</option>
-            <option value="IGCSE Pakistan Studies">Pakistan Studies</option>
-            <option value="IGCSE Physical Education">Physical Education</option>
-            <option value="IGCSE Physical Science">Physical Science</option>
-            <option value="IGCSE Physics">Physics</option>
-            <option value="IGCSE Portuguese">Portuguese</option>
-            <option value="IGCSE Psychology">Psychology</option>
-            <option value="IGCSE Religious Studies">Religious Studies</option>
-            <option value="IGCSE Sanskrit">Sanskrit</option>
-            <option value="IGCSE Science">Science</option>
-            <option value="IGCSE Sinhala">Sinhala</option>
-            <option value="IGCSE Sociology">Sociology</option>
-            <option value="IGCSE Spanish">Spanish</option>
-            <option value="IGCSE Statistics">Statistics</option>
-            <option value="IGCSE Swahili">Swahili</option>
-            <option value="IGCSE Tamil">Tamil</option>
-          </optgroup>
+    <!-- Bottom navigation (phones) -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Main"></nav>
+  </div>
 
-          <optgroup label="GCSE">
-            <option value="GCSE Art and Design">Art and Design</option>
-            <option value="GCSE Bengali">Bengali</option>
-            <option value="GCSE Biology">Biology</option>
-            <option value="GCSE Business">Business</option>
-            <option value="GCSE Chemistry">Chemistry</option>
-            <option value="GCSE Chinese">Chinese</option>
-            <option value="GCSE Citizenship Studies">Citizenship Studies</option>
-            <option value="GCSE Combined Science">Combined Science</option>
-            <option value="GCSE Computer Science">Computer Science</option>
-            <option value="GCSE Dance">Dance</option>
-            <option value="GCSE Design and Technology">Design and Technology</option>
-            <option value="GCSE Drama">Drama</option>
-            <option value="GCSE Economics">Economics</option>
-            <option value="GCSE Electronics">Electronics</option>
-            <option value="GCSE Engineering">Engineering</option>
-            <option value="GCSE English Language">English Language</option>
-            <option value="GCSE English Literature">English Literature</option>
-            <option value="GCSE Food Preparation and Nutrition">Food Preparation and Nutrition</option>
-            <option value="GCSE French">French</option>
-            <option value="GCSE Further Mathematics">Further Mathematics</option>
-            <option value="GCSE Geography">Geography</option>
-            <option value="GCSE Geology">Geology</option>
-            <option value="GCSE German">German</option>
-            <option value="GCSE Hebrew">Hebrew</option>
-            <option value="GCSE History">History</option>
-            <option value="GCSE Italian">Italian</option>
-            <option value="GCSE Latin">Latin</option>
-            <option value="GCSE Mathematics">Mathematics</option>
-            <option value="GCSE Media Studies">Media Studies</option>
-            <option value="GCSE Music">Music</option>
-            <option value="GCSE Panjabi">Panjabi</option>
-            <option value="GCSE Physical Education">Physical Education</option>
-            <option value="GCSE Physics">Physics</option>
-            <option value="GCSE Polish">Polish</option>
-            <option value="GCSE Psychology">Psychology</option>
-            <option value="GCSE Religious Studies">Religious Studies</option>
-            <option value="GCSE Sociology">Sociology</option>
-            <option value="GCSE Spanish">Spanish</option>
-            <option value="GCSE Statistics">Statistics</option>
-            <option value="GCSE Urdu">Urdu</option>
-          </optgroup>
+  <!-- Floating Spotify player: lives outside the pages so music never stops -->
+  <aside id="music-panel" class="music-panel closed" aria-label="Music player">
+    <header class="music-head">
+      <strong><svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg> Music</strong>
+      <button class="icon-btn" data-music-close aria-label="Hide music player"><svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div class="music-body"></div>
+  </aside>
+  <button class="music-fab" data-music-toggle aria-label="Music">
+    <svg class="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+  </button>
 
-          <optgroup label="A-Level">
-            <option value="A-Level Accounting">Accounting</option>
-            <option value="A-Level Art and Design">Art and Design</option>
-            <option value="A-Level Bengali">Bengali</option>
-            <option value="A-Level Biology">Biology</option>
-            <option value="A-Level Business">Business</option>
-            <option value="A-Level Chemistry">Chemistry</option>
-            <option value="A-Level Computer Science">Computer Science</option>
-            <option value="A-Level Dance">Dance</option>
-            <option value="A-Level Design and Technology">Design and Technology</option>
-            <option value="A-Level Drama">Drama</option>
-            <option value="A-Level Economics">Economics</option>
-            <option value="A-Level English Language">English Language</option>
-            <option value="A-Level English Language and Literature">English Language and Literature</option>
-            <option value="A-Level English Literature">English Literature</option>
-            <option value="A-Level Environmental Science">Environmental Science</option>
-            <option value="A-Level French">French</option>
-            <option value="A-Level Further Mathematics">Further Mathematics</option>
-            <option value="A-Level Geography">Geography</option>
-            <option value="A-Level German">German</option>
-            <option value="A-Level History">History</option>
-            <option value="A-Level Law">Law</option>
-            <option value="A-Level Mathematics">Mathematics</option>
-            <option value="A-Level Media Studies">Media Studies</option>
-            <option value="A-Level Music">Music</option>
-            <option value="A-Level Panjabi">Panjabi</option>
-            <option value="A-Level Philosophy">Philosophy</option>
-            <option value="A-Level Physical Education">Physical Education</option>
-            <option value="A-Level Physics">Physics</option>
-            <option value="A-Level Polish">Polish</option>
-            <option value="A-Level Politics">Politics</option>
-            <option value="A-Level Psychology">Psychology</option>
-            <option value="A-Level Religious Studies">Religious Studies</option>
-            <option value="A-Level Sociology">Sociology</option>
-            <option value="A-Level Spanish">Spanish</option>
-          </optgroup>
+  <div id="modal-root"></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
 
-          <optgroup label="IB Diploma">
-            <option value="IB Diploma Biology">Biology</option>
-            <option value="IB Diploma Business Management">Business Management</option>
-            <option value="IB Diploma Chemistry">Chemistry</option>
-            <option value="IB Diploma Classical Languages">Classical Languages</option>
-            <option value="IB Diploma Computer Science">Computer Science</option>
-            <option value="IB Diploma Dance">Dance</option>
-            <option value="IB Diploma Design Technology">Design Technology</option>
-            <option value="IB Diploma Digital Society">Digital Society</option>
-            <option value="IB Diploma Economics">Economics</option>
-            <option value="IB Diploma Environmental Systems and Societies">Environmental Systems and Societies</option>
-            <option value="IB Diploma Film">Film</option>
-            <option value="IB Diploma Geography">Geography</option>
-            <option value="IB Diploma Global Politics">Global Politics</option>
-            <option value="IB Diploma History">History</option>
-            <option value="IB Diploma Language A: Language and Literature">Language A: Language and Literature</option>
-            <option value="IB Diploma Language A: Literature">Language A: Literature</option>
-            <option value="IB Diploma Language Ab Initio">Language Ab Initio</option>
-            <option value="IB Diploma Language B">Language B</option>
-            <option value="IB Diploma Literature and Performance">Literature and Performance</option>
-            <option value="IB Diploma Mathematics: Analysis and Approaches">Mathematics: Analysis and Approaches</option>
-            <option value="IB Diploma Mathematics: Applications and Interpretation">Mathematics: Applications and Interpretation</option>
-            <option value="IB Diploma Music">Music</option>
-            <option value="IB Diploma Philosophy">Philosophy</option>
-            <option value="IB Diploma Physics">Physics</option>
-            <option value="IB Diploma Psychology">Psychology</option>
-            <option value="IB Diploma Social and Cultural Anthropology">Social and Cultural Anthropology</option>
-            <option value="IB Diploma Sports, Exercise and Health Science">Sports, Exercise and Health Science</option>
-            <option value="IB Diploma Theatre">Theatre</option>
-            <option value="IB Diploma Visual Arts">Visual Arts</option>
-            <option value="IB Diploma World Religions">World Religions</option>
-          </optgroup>
-
-          <optgroup label="AP">
-            <option value="AP 2-D Art and Design">2-D Art and Design</option>
-            <option value="AP 3-D Art and Design">3-D Art and Design</option>
-            <option value="AP African American Studies">African American Studies</option>
-            <option value="AP Art History">Art History</option>
-            <option value="AP Biology">Biology</option>
-            <option value="AP Business with Personal Finance">Business with Personal Finance</option>
-            <option value="AP Calculus AB">Calculus AB</option>
-            <option value="AP Calculus BC">Calculus BC</option>
-            <option value="AP Chemistry">Chemistry</option>
-            <option value="AP Chinese Language and Culture">Chinese Language and Culture</option>
-            <option value="AP Comparative Government and Politics">Comparative Government and Politics</option>
-            <option value="AP Computer Science A">Computer Science A</option>
-            <option value="AP Computer Science Principles">Computer Science Principles</option>
-            <option value="AP Cybersecurity">Cybersecurity</option>
-            <option value="AP Drawing">Drawing</option>
-            <option value="AP English Language and Composition">English Language and Composition</option>
-            <option value="AP English Literature and Composition">English Literature and Composition</option>
-            <option value="AP Environmental Science">Environmental Science</option>
-            <option value="AP European History">European History</option>
-            <option value="AP French Language and Culture">French Language and Culture</option>
-            <option value="AP German Language and Culture">German Language and Culture</option>
-            <option value="AP Human Geography">Human Geography</option>
-            <option value="AP Italian Language and Culture">Italian Language and Culture</option>
-            <option value="AP Japanese Language and Culture">Japanese Language and Culture</option>
-            <option value="AP Latin">Latin</option>
-            <option value="AP Macroeconomics">Macroeconomics</option>
-            <option value="AP Microeconomics">Microeconomics</option>
-            <option value="AP Music Theory">Music Theory</option>
-            <option value="AP Physics 1">Physics 1</option>
-            <option value="AP Physics 2">Physics 2</option>
-            <option value="AP Physics C: Electricity and Magnetism">Physics C: Electricity and Magnetism</option>
-            <option value="AP Physics C: Mechanics">Physics C: Mechanics</option>
-            <option value="AP Precalculus">Precalculus</option>
-            <option value="AP Psychology">Psychology</option>
-            <option value="AP Research">Research</option>
-            <option value="AP Seminar">Seminar</option>
-            <option value="AP Spanish Language and Culture">Spanish Language and Culture</option>
-            <option value="AP Spanish Literature and Culture">Spanish Literature and Culture</option>
-            <option value="AP Statistics">Statistics</option>
-            <option value="AP United States Government and Politics">United States Government and Politics</option>
-            <option value="AP United States History">United States History</option>
-            <option value="AP World History: Modern">World History: Modern</option>
-          </optgroup>
-
-          <optgroup label="SAT">
-            <option value="SAT Math">Math</option>
-            <option value="SAT Reading and Writing">Reading and Writing</option>
-          </optgroup>
-
-          <optgroup label="American High School">
-            <option value="American High School Algebra 1">Algebra 1</option>
-            <option value="American High School Algebra 2">Algebra 2</option>
-            <option value="American High School American Government">American Government</option>
-            <option value="American High School American Literature">American Literature</option>
-            <option value="American High School Art">Art</option>
-            <option value="American High School Biology">Biology</option>
-            <option value="American High School Business">Business</option>
-            <option value="American High School Chemistry">Chemistry</option>
-            <option value="American High School Civics">Civics</option>
-            <option value="American High School Computer Science">Computer Science</option>
-            <option value="American High School Creative Writing">Creative Writing</option>
-            <option value="American High School Economics">Economics</option>
-            <option value="American High School English Language Arts">English Language Arts</option>
-            <option value="American High School Environmental Science">Environmental Science</option>
-            <option value="American High School Geometry">Geometry</option>
-            <option value="American High School Health">Health</option>
-            <option value="American High School Journalism">Journalism</option>
-            <option value="American High School Physical Education">Physical Education</option>
-            <option value="American High School Physics">Physics</option>
-            <option value="American High School Precalculus">Precalculus</option>
-            <option value="American High School Psychology">Psychology</option>
-            <option value="American High School Statistics">Statistics</option>
-            <option value="American High School Trigonometry">Trigonometry</option>
-            <option value="American High School US History">US History</option>
-            <option value="American High School World History">World History</option>
-            <option value="American High School World Languages">World Languages</option>
-          </optgroup>
-        </select>
-
-        <button type="submit">Add</button>
-      </form>
-
-      <ul id="task-list"></ul>
-    </section>
-
-    <!-- STATS SCREEN -->
-    <section id="stats" class="view">
-      <h2>Your Study Stats</h2>
-      <canvas id="stats-chart"></canvas>
-      <p id="stats-summary"></p>
-    </section>
-  </main>
-
+  <noscript><p style="padding:2rem;font-family:sans-serif">Focus Studio needs JavaScript turned on.</p></noscript>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
