@@ -120,7 +120,7 @@ Both engines can only use **free slots the app works out itself**: inside your a
 
 **How Built-in AI works without exposing a key.** The site is static (GitHub Pages), so any key in its code would be public. Instead the browser talks to a small relay, [`api/plan.js`](api/plan.js), a Vercel function that holds the shared Google Gemini key in an environment variable. The relay:
 
-- only does planning: the model (`gemini-2.5-flash-lite`), system prompt and output cap are fixed on the server, the incoming data is whitelisted and size-capped (64 KB), and only a cleaned-up `{ summary, sessions }` plan comes back. It can't be used as a general chatbot.
+- only does planning: the model (`gemini-3.5-flash-lite`), system prompt and output cap are fixed on the server, the incoming data is whitelisted and size-capped (64 KB), and only a cleaned-up `{ summary, sessions }` plan comes back. It can't be used as a general chatbot.
 - only answers pages from allowed origins (`https://koyorin-oz.github.io`, `localhost`, plus any in `ALLOWED_ORIGINS`).
 - rate-limits each IP address (8 plans per 10 minutes, 40 a day) and caps each server instance at 1,500 a day. These limits live in memory, so they're a first line of defence. Add a Vercel Firewall rate-limit rule for a hard cap.
 - stores nothing. Google's API terms apply to what it forwards.
@@ -137,7 +137,7 @@ The relay's address is one constant, `BUILTIN_AI_URL` in [`js/ai.js`](js/ai.js).
 
 1. On [vercel.com/new](https://vercel.com/new), import this repository. Name the project `focus-studio-ai`, so it gets `https://focus-studio-ai.vercel.app` (otherwise update `BUILTIN_AI_URL`).
 2. Leave **Framework Preset** on *Other* and **Root Directory** on `./`. There is no build step.
-3. Under **Environment Variables**, add `GEMINI_API_KEY` with a key from [Google AI Studio](https://aistudio.google.com/apikey). Optional: `PLANNER_MODEL` (default `gemini-2.5-flash-lite`) and `ALLOWED_ORIGINS` (extra comma-separated origins).
+3. Under **Environment Variables**, add `GEMINI_API_KEY` with a key from [Google AI Studio](https://aistudio.google.com/apikey). Optional: `PLANNER_MODEL` (default `gemini-3.5-flash-lite`) and `ALLOWED_ORIGINS` (extra comma-separated origins).
 4. Deploy, then press *Test connection* in *Settings → AI planner* on the live site.
 
 ## Focus lock

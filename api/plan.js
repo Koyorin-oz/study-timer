@@ -8,7 +8,7 @@
 //
 // Env vars (Vercel → Project → Settings → Environment Variables):
 //   GEMINI_API_KEY   required  Google AI Studio key
-//   PLANNER_MODEL    optional  default "gemini-2.5-flash-lite"
+//   PLANNER_MODEL    optional  default "gemini-3.5-flash-lite"
 //   ALLOWED_ORIGINS  optional  extra comma-separated origins, e.g. "https://my.domain"
 //
 // Rate limits are in-memory per function instance: a cheap first line of defence,
@@ -16,10 +16,10 @@
 
 import { PLANNER_SYSTEM, extractJson } from "../js/prompt.js";
 
-const MODEL = process.env.PLANNER_MODEL || "gemini-2.5-flash-lite";
+const MODEL = process.env.PLANNER_MODEL || "gemini-3.5-flash-lite";
 const API_BASE = process.env.GEMINI_API_BASE || "https://generativelanguage.googleapis.com/v1beta";
 const MAX_BODY = 64 * 1024;
-const MAX_OUTPUT_TOKENS = 4096;
+const MAX_OUTPUT_TOKENS = 8192; // newer Gemini models may spend part of this on thinking
 const WINDOW_MS = 10 * 60 * 1000;
 const PER_WINDOW = 8;
 const PER_DAY = 40;
