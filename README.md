@@ -369,5 +369,5 @@ Found a bug or got an idea? Open an issue.
 <br />
 <img src="favicon.svg" width="48" alt="Focus Studio logo" />
 <br />
-<sub>Made by <a href="https://github.com/oomxxrr">oomxxrr</a></sub>
+<sub>Made by <a href="https://github.com/oomxxrr">oomxxrr</a>, edited by <a href="https://github.com/Koyorin-oz">Kxyorin</a></sub>
 </div>
