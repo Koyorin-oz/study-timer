@@ -9,7 +9,7 @@
 
 <br />
 
-[![Deploy](https://github.com/oomxxrr/study-timer/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/oomxxrr/study-timer/actions/workflows/pages/pages-build-deployment)
+[![Deploy](https://github.com/Koyorin-oz/study-timer/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/Koyorin-oz/study-timer/actions/workflows/pages/pages-build-deployment)
 ![HTML](https://img.shields.io/badge/HTML-E34F26?logo=html5&logoColor=white)
 ![CSS](https://img.shields.io/badge/CSS-1572B6?logo=css&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)
@@ -17,7 +17,7 @@
 ![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-ffd166)
 
-### [→ Try it live](https://oomxxrr.github.io/study-timer/)
+### [→ Try it live](https://koyorin-oz.github.io/study-timer/)
 
 [Overview](#overview) ·
 [How a session goes](#how-a-session-goes) ·
@@ -195,7 +195,7 @@ if (remaining <= 0) complete();
 It uses JavaScript modules, so you can't just double-click `index.html`. You need a local server:
 
 ```bash
-git clone https://github.com/oomxxrr/study-timer.git
+git clone https://github.com/Koyorin-oz/study-timer.git
 cd study-timer
 python -m http.server
 ```
