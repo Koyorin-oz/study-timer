@@ -8,6 +8,7 @@ import { toast, notify } from "./ui.js";
 import * as timer from "./timer.js";
 import * as A from "./actions.js";
 import * as lock from "./focuslock.js";
+import { trackView } from "./visits.js";
 import { fmtClock, esc, todayKey } from "./utils.js";
 
 import dashboard from "./views/dashboard.js";
@@ -96,6 +97,7 @@ function go() {
     document.querySelector(".main")?.scrollTo?.({ top: 0 });
   }
   updateChrome(timer.snapshot());
+  trackView(next, VIEWS[next].title);
 }
 
 // Give every view a way to redraw itself
