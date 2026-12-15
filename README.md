@@ -90,6 +90,8 @@ There's a **Study Coach** on the dashboard that looks at your deadlines and exam
 
 Everything is saved in your browser. Nothing gets uploaded anywhere (except what you choose to send to the AI planner), and it works offline once you've opened it.
 
+The live site counts anonymous visits with [GoatCounter](https://www.goatcounter.com): which page was opened, browser, screen size and country. It uses no cookies and stores no IP addresses or personal data, and none of your tasks or sessions. To turn it off in your own copy, set `GOATCOUNTER_CODE` to `""` in [`js/visits.js`](js/visits.js).
+
 ## How a session goes
 
 <table>
@@ -288,6 +290,7 @@ Click **"explore with sample data"** on the welcome screen to see it filled in.
     ├── ai.js               Calls Built-in AI (the relay) or your own provider
     ├── prompt.js           The planner prompt, shared with the relay
     ├── storage.js          Saving, loading, backup and restore
+    ├── visits.js           Anonymous visit counting (GoatCounter, no cookies)
     ├── analytics.js        Stats maths and the Study Coach
     ├── charts.js           Bar, donut, line, heatmap and ring charts
     ├── sound.js            Alarms and ambient sounds
