@@ -192,15 +192,23 @@ function importFile(input) {
   input.value = "";
 }
 
-/* ---------- AI planner (bring your own key) ---------- */
+/* ---------- AI planner (built-in relay or bring your own key) ---------- */
 function aiSection() {
   const a = getState().settings.ai;
-  const p = PROVIDERS[a.provider] || PROVIDERS.openai;
+  const provider = a.provider in PROVIDERS ? a.provider : "builtin";
+  const p = PROVIDERS[provider];
   const key = getAiKey();
-  const custom = a.provider === "custom";
+  const custom = provider === "custom";
+  const builtin = provider === "builtin";
+  const providerRow = row("Provider", builtin ? "Free for everyone, with fair-use limits. Pick a provider below to use your own key instead." : custom ? "Any OpenAI-compatible API: OpenRouter, Groq, a local Ollama, or your own proxy" : p.keyUrl ? `Get a key: <a class="link" href="${p.keyUrl}" target="_blank" rel="noopener">${esc(new URL(p.keyUrl).host)}</a>` : "", `<select data-ai="provider" class="wide-input">${selectOptions(Object.fromEntries(Object.entries(PROVIDERS).map(([k, v]) => [k, v.label])), provider)}</select>`);
+  if (builtin) return section("set-ai", "AI planner", "sparkle", `
+    <p class="muted small">The planner's AI assistant works out of the box through <strong>Focus Studio's relay</strong>: a small server that holds the shared key, so no key ever reaches your browser. It only accepts planning requests, sends your subjects, tasks, exams and free slots to Google Gemini, and keeps nothing itself. If it's busy or over its daily limit, the planner falls back to the offline planner.</p>
+    ${providerRow}
+    ${row("Check it works", "Pings the relay", `<button class="btn btn-ghost btn-sm" data-action="ai-test">${icon("zap", 13)} Test connection</button>`)}
+  `);
   return section("set-ai", "AI planner", "sparkle", `
-    <p class="muted small">The planner's AI assistant uses <strong>your own API key</strong>. Focus Studio is a static site with no server, so it can't keep a shared key secret — anything shipped in the code would be public. Your key is stored only in this browser, is never included in backups, and is sent only to the provider you pick. You pay that provider for usage (planning a month costs a fraction of a cent on small models). The built-in planner works without any key.</p>
-    ${row("Provider", custom ? "Any OpenAI-compatible API: OpenRouter, Groq, a local Ollama, or your own proxy" : p.keyUrl ? `Get a key: <a class="link" href="${p.keyUrl}" target="_blank" rel="noopener">${esc(new URL(p.keyUrl).host)}</a>` : "", `<select data-ai="provider" class="wide-input">${selectOptions(Object.fromEntries(Object.entries(PROVIDERS).map(([k, v]) => [k, v.label])), a.provider)}</select>`)}
+    <p class="muted small">Bring your own key: your key is stored only in this browser, is never included in backups, and is sent only to the provider you pick. You pay that provider for usage (planning a month costs a fraction of a cent on small models). Switch the provider back to Built-in AI to use the shared relay.</p>
+    ${providerRow}
     ${custom ? row("Base URL", "Must end before /chat/completions and allow requests from this site (CORS)", `<input type="url" data-ai="baseUrl" value="${esc(a.baseUrl)}" placeholder="https://openrouter.ai/api/v1" class="wide-input">`) : ""}
     ${row("Model", p.model ? `Default: ${p.model}` : "Required for a custom URL", `<input data-ai="model" value="${esc(a.model)}" placeholder="${esc(p.model || "model name")}" class="wide-input" autocomplete="off" spellcheck="false">`)}
     ${row("API key", key ? `Saved ${a.remember ? "on this device" : "for this tab only"} · ends in …${esc(key.slice(-4))}` : custom ? "Optional for a custom URL" : "Not set", `<div class="inline"><input type="password" data-ai="key" placeholder="${key ? "Replace key…" : "Paste your key"}" class="wide-input" autocomplete="off" spellcheck="false" aria-label="API key">${key ? `<button class="btn btn-ghost btn-sm" data-action="ai-remove-key">Remove</button>` : ""}</div>`)}

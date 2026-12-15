@@ -5,7 +5,7 @@
 const KEY = "focus-studio:data";
 const SOUND_KEY = "focus-studio:custom-sound";
 const AI_KEY = "focus-studio:ai-key";
-const VERSION = 1;
+const VERSION = 2;
 
 export const defaultSettings = () => ({
   theme: "system", // "system" | "light" | "dark"
@@ -39,12 +39,12 @@ export const defaultSettings = () => ({
     maxPerDay: 4,
     sessionMin: 0, // 0 = use the focus length
     breakMin: 10,
-    engine: "local", // "local" (built-in) | "ai"
+    engine: "ai", // "ai" (built-in AI relay or own key) | "local" (offline heuristic)
     notes: "",
     // Keyed by Date#getDay() (0 = Sunday). Comma-separated "HH:MM-HH:MM" windows.
     availability: { 0: "14:00-17:00", 1: "17:00-20:00", 2: "17:00-20:00", 3: "17:00-20:00", 4: "17:00-20:00", 5: "16:00-18:00", 6: "10:00-12:30, 14:00-17:00" },
   },
-  ai: { provider: "openai", model: "", baseUrl: "", remember: true },
+  ai: { provider: "builtin", model: "", baseUrl: "", remember: true }, // "builtin" = shared relay, no key
   onboarded: false,
 });
 
@@ -100,6 +100,11 @@ function migrate(data) {
   out.settings.ai = { ...base.settings.ai, ...(data.settings?.ai || {}) };
   for (const k of ["subjects", "tasks", "events", "sessions", "plan", "notified"]) {
     if (!Array.isArray(out[k])) out[k] = [];
+  }
+  // v1 had no built-in AI: anyone without their own key gets it switched on.
+  if ((data.version || 1) < 2 && !getAiKey() && out.settings.ai.provider !== "custom") {
+    out.settings.ai.provider = "builtin";
+    out.settings.planner.engine = "ai";
   }
   out.version = VERSION;
   return out;

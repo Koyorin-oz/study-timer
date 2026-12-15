@@ -1,15 +1,20 @@
-// ai.js — talks to an AI provider straight from the browser with the user's
-// OWN API key (entered in Settings, stored only on this device).
+// ai.js — AI planning for the Planner view.
 //
-// Why no built-in key: this is a static site on GitHub Pages. Anything shipped
-// to the browser is public, so a key in the code would be stolen within hours.
-// "Custom" accepts any OpenAI-compatible URL — e.g. OpenRouter, a local Ollama,
-// or your own small proxy (Cloudflare Worker) if you'd rather hold the key server-side.
+// "builtin" (default) posts the planner context to our relay (api/plan.js on Vercel),
+// which holds the shared provider key server-side — no key ever ships to the browser.
+// The other providers are bring-your-own-key, called straight from this browser with
+// the user's key (stored only on this device). "Custom" accepts any OpenAI-compatible
+// URL — e.g. OpenRouter or a local Ollama.
 
 import { getState, getAiKey } from "./storage.js";
 import { aiContext, validateAiPlan, plannerSettings } from "./planner.js";
+import { PLANNER_SYSTEM, extractJson } from "./prompt.js";
+
+/** The built-in AI relay. Change this one line if the Vercel project lives elsewhere. */
+export const BUILTIN_AI_URL = "https://focus-studio-ai.vercel.app/api/plan";
 
 export const PROVIDERS = {
+  builtin: { label: "Built-in AI (free, no key)", model: "Gemini Flash-Lite", keyUrl: "" },
   openai: { label: "OpenAI", model: "gpt-4o-mini", keyUrl: "https://platform.openai.com/api-keys" },
   anthropic: { label: "Anthropic (Claude)", model: "claude-3-5-haiku-latest", keyUrl: "https://console.anthropic.com/settings/keys" },
   gemini: { label: "Google Gemini", model: "gemini-2.0-flash", keyUrl: "https://aistudio.google.com/apikey" },
@@ -18,38 +23,32 @@ export const PROVIDERS = {
 
 export function aiConfig() {
   const a = getState().settings.ai;
-  const p = PROVIDERS[a.provider] || PROVIDERS.openai;
-  return { provider: a.provider in PROVIDERS ? a.provider : "openai", model: a.model.trim() || p.model, baseUrl: a.baseUrl.trim().replace(/\/+$/, ""), key: getAiKey() };
+  const provider = a.provider in PROVIDERS ? a.provider : "builtin";
+  const p = PROVIDERS[provider];
+  if (provider === "builtin") return { provider, model: p.model, baseUrl: "", key: "" };
+  return { provider, model: a.model.trim() || p.model, baseUrl: a.baseUrl.trim().replace(/\/+$/, ""), key: getAiKey() };
 }
 
 export function aiReady() {
   const c = aiConfig();
+  if (c.provider === "builtin") return true;
   if (c.provider === "custom") return Boolean(c.baseUrl && c.model);
   return Boolean(c.key);
 }
 
-const SYSTEM = `You are the study-planning assistant inside Focus Studio, a Pomodoro study app.
-Build a realistic study timetable from the JSON the user sends.
-Hard rules:
-- Only use start times listed in "freeSlots" (date -> list of "HH:MM"). Never invent times. Each slot at most once.
-- At most "maxSessionsPerDay" sessions per day, counting "alreadyPlanned".
-- Every session must be finished before the related task's due date or the day before the related exam/deadline.
-- Use the exact ids given (subjectId, taskId, eventId) or "" when not linked.
-Good planning:
-- Overdue and soon-due work first; spread exam revision over several days (spaced repetition), heavier close to the exam.
-- Interleave subjects; avoid the same subject twice in a row; give neglected subjects (few recent minutes) some time.
-- Respect "studentNotes".
-- Leave some slots free; don't fill every slot if there isn't enough work.
-Reply with JSON only, no prose, in this shape:
-{"summary": "one or two sentences in the language of studentNotes (English if empty)",
- "sessions": [{"date":"YYYY-MM-DD","start":"HH:MM","subjectId":"","taskId":"","eventId":"","title":"short concrete goal","reason":"why this slot"}]}`;
-
-/** Pull the first JSON object out of a model reply (handles ```json fences and chatter) */
-export function extractJson(text) {
-  const clean = String(text || "").replace(/```(?:json)?/gi, "");
-  const a = clean.indexOf("{"), b = clean.lastIndexOf("}");
-  if (a < 0 || b <= a) throw new Error("The AI didn't return a plan. Try again or use the built-in planner.");
-  return JSON.parse(clean.slice(a, b + 1));
+/** Talk to the built-in relay. Errors carry .relay = true so callers can fall back offline. */
+async function callRelay(payload, { signal } = {}) {
+  const fail = (msg) => Object.assign(new Error(msg), { relay: true });
+  let res;
+  try {
+    res = await fetch(BUILTIN_AI_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), signal });
+  } catch (err) {
+    if (err.name === "AbortError") throw err;
+    throw fail("Couldn't reach the built-in AI.");
+  }
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw fail(typeof json.error === "string" ? json.error : `The built-in AI is unavailable (${res.status}).`);
+  return json;
 }
 
 async function call(system, user, { signal } = {}) {
@@ -95,14 +94,16 @@ export async function aiPlan({ signal } = {}) {
   const settings = plannerSettings();
   const ctx = aiContext(settings);
   if (!Object.keys(ctx.freeSlots).length) throw new Error("No free time in your availability over this period. Add some hours first.");
-  const text = await call(SYSTEM, JSON.stringify(ctx), { signal });
-  const raw = extractJson(text);
+  const raw = aiConfig().provider === "builtin"
+    ? await callRelay({ context: ctx }, { signal })
+    : extractJson(await call(PLANNER_SYSTEM, JSON.stringify(ctx), { signal }));
   const { sessions, dropped } = validateAiPlan(raw, settings);
   return { sessions, dropped, summary: String(raw.summary || "").slice(0, 400) };
 }
 
 /** Cheap request to check the key/model work */
 export async function testConnection() {
+  if (aiConfig().provider === "builtin") return (await callRelay({ ping: true })).ok === true;
   const text = await call("Reply with JSON only.", 'Return {"ok": true}');
   return extractJson(text).ok === true;
 }

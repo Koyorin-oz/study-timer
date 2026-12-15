@@ -90,7 +90,7 @@ Everything is saved in your browser. Nothing gets uploaded anywhere, and it work
 | **Study** | Subjects | IGCSE, GCSE, A-Level, IB Diploma, AP, SAT and American High School. |
 | | Exam countdown | Days left for every exam, on the dashboard. |
 | | Revision planner | Give it an exam and your topics and it spreads revision sessions over the days before. |
-| | Study planner | Builds a weekly timetable from your tasks, exams, deadlines and free time, either with the built-in planner or with an AI assistant (your own API key). You accept or edit each session. [More below](#study-planner-ai). |
+| | Study planner | Builds a weekly timetable from your tasks, exams, deadlines and free time, with a built-in AI assistant (no key needed), your own AI key, or fully offline. You accept or edit each session. [More below](#study-planner-ai). |
 | | Weekly overview | Time spent on each subject this week, side by side. |
 | **Work** | Projects | Deadlines, progress and time tracked per project. |
 | | Meetings | Add them to the calendar with a reminder. |
@@ -113,17 +113,32 @@ The **Planner** page turns what you have to do into sessions on a weekly calenda
 
 There are two engines:
 
-- **Built-in.** Runs on your device, with no account or key. It schedules earliest deadlines first, spreads exam revision over the days before the exam, and mixes subjects so you don't do the same one twice in a row.
-- **AI assistant.** Sends your subjects, tasks, exams and free slots to OpenAI, Anthropic (Claude), Google Gemini, or any OpenAI-compatible URL (OpenRouter, Groq, a local Ollama, your own proxy). You can also give it notes like "Physics is my weakest subject".
+- **AI assistant** (default). Plans from your subjects, tasks, exams and free slots, and you can give it notes like "Physics is my weakest subject". Out of the box it uses **Built-in AI**: no key, nothing to set up. In *Settings → AI planner* you can switch to your own key for OpenAI, Anthropic (Claude), Google Gemini, or any OpenAI-compatible URL (OpenRouter, Groq, a local Ollama).
+- **Offline.** Runs on your device, with no account or network. It schedules earliest deadlines first, spreads exam revision over the days before the exam, and mixes subjects so you don't do the same one twice in a row. If Built-in AI is unreachable or over its limit, the planner falls back to this automatically.
 
 Both engines can only use **free slots the app works out itself**: inside your availability, and not clashing with timed events or sessions you already accepted. Anything the AI returns outside those slots is thrown away, so it can't invent times.
 
-**About the API key.** This is a static site on GitHub Pages, so there's no server to hide a key on. Any key in the code would be public. Instead, you paste **your own key** in *Settings → AI planner*:
+**How Built-in AI works without exposing a key.** The site is static (GitHub Pages), so any key in its code would be public. Instead the browser talks to a small relay, [`api/plan.js`](api/plan.js), a Vercel function that holds the shared Google Gemini key in an environment variable. The relay:
+
+- only does planning: the model (`gemini-2.5-flash-lite`), system prompt and output cap are fixed on the server, the incoming data is whitelisted and size-capped (64 KB), and only a cleaned-up `{ summary, sessions }` plan comes back. It can't be used as a general chatbot.
+- only answers pages from allowed origins (`https://koyorin-oz.github.io`, `localhost`, plus any in `ALLOWED_ORIGINS`).
+- rate-limits each IP address (8 plans per 10 minutes, 40 a day) and caps each server instance at 1,500 a day. These limits live in memory, so they're a first line of defence. Add a Vercel Firewall rate-limit rule for a hard cap.
+- stores nothing. Google's API terms apply to what it forwards.
+
+The relay's address is one constant, `BUILTIN_AI_URL` in [`js/ai.js`](js/ai.js).
+
+**Your own key.** In *Settings → AI planner*, pick a provider and paste your key:
 
 - It's stored only in your browser, in a separate `localStorage` entry. It is **never included in backups**, and it's sent only to the provider you picked.
 - Turn off *Remember key* to keep it for the current tab only (better on shared computers).
 - You pay the provider for what you use. Planning a few weeks on a small model costs a fraction of a cent.
-- If you'd rather keep a key server-side, put it behind a small proxy (for example a Cloudflare Worker) that speaks the OpenAI chat-completions format, and choose *Custom*.
+
+### Deploying the relay
+
+1. On [vercel.com/new](https://vercel.com/new), import this repository. Name the project `focus-studio-ai`, so it gets `https://focus-studio-ai.vercel.app` (otherwise update `BUILTIN_AI_URL`).
+2. Leave **Framework Preset** on *Other* and **Root Directory** on `./`. There is no build step.
+3. Under **Environment Variables**, add `GEMINI_API_KEY` with a key from [Google AI Studio](https://aistudio.google.com/apikey). Optional: `PLANNER_MODEL` (default `gemini-2.5-flash-lite`) and `ALLOWED_ORIGINS` (extra comma-separated origins).
+4. Deploy, then press *Test connection* in *Settings → AI planner* on the live site.
 
 ## Focus lock
 
@@ -217,12 +232,15 @@ Click **"explore with sample data"** on the welcome screen to see it filled in.
 ├── icons/                  App icons
 ├── docs/                   Banner and demo GIF for this README
 ├── screenshots/
+├── api/plan.js           Built-in AI relay (Vercel function, holds the shared key)
+├── vercel.json           Vercel settings for the relay
 └── js/
     ├── app.js              Starts everything, page switching, shortcuts, Spotify
     ├── timer.js            The timer logic
     ├── focuslock.js        Focus lock: fullscreen, keyboard lock, leave detection
     ├── planner.js          Free slots, the built-in planner, checking AI plans
-    ├── ai.js               Calls the AI provider with your own key
+    ├── ai.js               Calls Built-in AI (the relay) or your own provider
+    ├── prompt.js           The planner prompt, shared with the relay
     ├── storage.js          Saving, loading, backup and restore
     ├── analytics.js        Stats maths and the Study Coach
     ├── charts.js           Bar, donut, line, heatmap and ring charts
