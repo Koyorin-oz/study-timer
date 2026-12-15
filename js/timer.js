@@ -38,20 +38,37 @@ function freshTimer() {
     taskId: "",
     distractions: 0,
     note: "",
+    planId: "", // planner session this focus block belongs to
+    lock: freshLock(),
     sw: { status: "idle", startedAt: null, elapsed: 0, lastReminder: 0 },
   };
 }
+
+/* Focus-lock bookkeeping for the current session (see focuslock.js) */
+const freshLock = () => ({ on: false, violations: 0, awayMs: 0, awaySince: null, pausedAt: null, reason: "" });
 
 /** The live timer object (created on first use, repaired if an old save is missing fields) */
 export function T() {
   const s = getState();
   if (!s.timer) s.timer = freshTimer();
   if (!s.timer.sw) s.timer.sw = freshTimer().sw;
+  if (!s.timer.lock) s.timer.lock = freshLock();
   return s.timer;
 }
 
 const save = () => update(() => {}, { silent: true });
 const changed = () => { save(); emit("change", snapshot()); };
+export const notifyChange = changed;
+
+/** Is a focus block in progress (running or paused)? Breaks don't count. */
+export function inFocusSession() {
+  const t = T();
+  return t.mode === "stopwatch" ? t.sw.status !== "idle" : t.phase === "focus" && t.status !== "idle";
+}
+export function isFocusRunning() {
+  const t = T();
+  return t.mode === "stopwatch" ? t.sw.status === "running" : t.phase === "focus" && t.status === "running";
+}
 
 export function remainingMs() {
   const t = T();
@@ -79,6 +96,8 @@ export function snapshot() {
     distractions: t.distractions,
     swStatus: t.sw.status,
     swElapsed: stopwatchMs(),
+    planId: t.planId,
+    lock: { ...t.lock, awayMs: lockAwayMs() },
   };
 }
 
@@ -148,11 +167,35 @@ export function setMode(mode) {
   changed();
 }
 
-export function linkTo({ subjectId, taskId }) {
+export function linkTo({ subjectId, taskId, planId = "" }) {
   const t = T();
   if (subjectId !== undefined) t.subjectId = subjectId;
   if (taskId !== undefined) t.taskId = taskId;
+  t.planId = planId;
   save();
+}
+
+/** Time spent away from a locked session (doesn't count when penalty = "flag") */
+function lockAwayMs() {
+  const l = T().lock;
+  return l.awayMs + (l.awaySince ? Date.now() - l.awaySince : 0);
+}
+
+/** Extra session fields when focus lock was on, and reset its counters */
+function takeLockStats() {
+  const l = T().lock;
+  if (!l.on && !l.violations) return {};
+  const stats = { locked: true, lockBreaks: l.violations, awayMinutes: Math.round(lockAwayMs() / 6000) / 10 };
+  l.violations = 0; l.awayMs = 0; l.awaySince = l.awaySince ? Date.now() : null;
+  return stats;
+}
+
+/** Mark the linked planner session as done */
+function finishPlan(s, sessionId) {
+  const t = T();
+  const p = t.planId && s.plan.find((x) => x.id === t.planId);
+  if (p) { p.status = "done"; p.sessionId = sessionId; }
+  t.planId = "";
 }
 
 export function setNote(text) {
@@ -169,7 +212,9 @@ export function addDistraction() {
 /** Save a finished (or partly finished) focus session */
 function recordFocus(ms, endedAt, completed) {
   const t = T();
-  const minutes = Math.round((ms / 60000) * 10) / 10;
+  const lock = takeLockStats();
+  const counted = Math.max(0, ms - (lock.awayMinutes || 0) * 60000);
+  const minutes = Math.round((counted / 60000) * 10) / 10;
   const session = {
     id: uid(),
     kind: "focus",
@@ -182,9 +227,11 @@ function recordFocus(ms, endedAt, completed) {
     taskId: t.taskId || "",
     distractions: t.distractions,
     note: t.note.trim(),
+    ...lock,
   };
   update((s) => {
     s.sessions.push(session);
+    finishPlan(s, session.id);
     const task = s.tasks.find((x) => x.id === session.taskId);
     if (task) {
       task.focusMinutes = (task.focusMinutes || 0) + minutes;
@@ -259,17 +306,20 @@ export function swPause() {
 /** Stop and save the stopwatch session (if it was at least a minute) */
 export function swStop() {
   const t = T();
-  const ms = stopwatchMs();
+  const lock = takeLockStats();
+  const ms = Math.max(0, stopwatchMs() - (lock.awayMinutes || 0) * 60000);
   if (ms >= 60000) {
     const minutes = Math.round((ms / 60000) * 10) / 10;
     update((s) => {
+      const id = uid();
+      finishPlan(s, id);
       s.sessions.push({
-        id: uid(), kind: "stopwatch",
+        id, kind: "stopwatch",
         start: t.sessionStart || new Date(Date.now() - ms).toISOString(),
         end: new Date().toISOString(), date: todayKeyFrom(Date.now()),
         minutes, completed: true,
         subjectId: t.subjectId || "", taskId: t.taskId || "",
-        distractions: t.distractions, note: t.note.trim(),
+        distractions: t.distractions, note: t.note.trim(), ...lock,
       });
       const task = s.tasks.find((x) => x.id === t.taskId);
       if (task) task.focusMinutes = (task.focusMinutes || 0) + minutes;

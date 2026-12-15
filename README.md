@@ -78,6 +78,7 @@ Everything is saved in your browser. Nothing gets uploaded anywhere, and it work
 | | Auto-start | Optionally starts the break, or the next session, by itself. |
 | | Stopwatch | For when you don't want a countdown. Reminds you to take a break after a while. |
 | | Focus mode | Full screen, just the timer. Press `F`. |
+| | Focus lock | Locks you into the timer while a session runs: fullscreen, keyboard captured where the browser allows it, and leaving the tab, window or fullscreen pauses (or flags) the session. [More below](#focus-lock). |
 | | Distractions | A button to log them, and leaving the tab counts automatically. |
 | | Sounds | Bell, chime, digital, soft, or upload your own. Desktop notifications too. |
 | **Music** | Ambient sounds | Rain, fireplace, café, white noise and nature. Mix them however you like. |
@@ -89,6 +90,7 @@ Everything is saved in your browser. Nothing gets uploaded anywhere, and it work
 | **Study** | Subjects | IGCSE, GCSE, A-Level, IB Diploma, AP, SAT and American High School. |
 | | Exam countdown | Days left for every exam, on the dashboard. |
 | | Revision planner | Give it an exam and your topics and it spreads revision sessions over the days before. |
+| | Study planner | Builds a weekly timetable from your tasks, exams, deadlines and free time, either with the built-in planner or with an AI assistant (your own API key). You accept or edit each session. [More below](#study-planner-ai). |
 | | Weekly overview | Time spent on each subject this week, side by side. |
 | **Work** | Projects | Deadlines, progress and time tracked per project. |
 | | Meetings | Add them to the calendar with a reminder. |
@@ -99,6 +101,42 @@ Everything is saved in your browser. Nothing gets uploaded anywhere, and it work
 | | Looks | Dark and light mode and 6 accent colours. Works on phones. |
 | | App | Install it on your phone or laptop. Works offline. |
 | | Backup | Download your data and restore it on another device. |
+
+## Study planner (AI)
+
+The **Planner** page turns what you have to do into sessions on a weekly calendar.
+
+1. Fill in **when you can study**: time windows for each day, like `17:00-20:00` or `10:00-12:30, 14:00-17:00`.
+2. Press **Generate plan**. It looks at your open tasks (and how many sessions each one still needs), upcoming exams and deadlines, project deadlines, and what's already on your calendar.
+3. The proposed sessions show up with dashed borders. Tick or cross each one, click one to change it, or press **Accept all**.
+4. Accepted sessions appear on the Calendar, on the dashboard's *Today's plan*, and in the `.ics` export. Press ▶ on a session to start the timer already linked to its subject and task. When the focus session finishes, the planned session is marked done.
+
+There are two engines:
+
+- **Built-in.** Runs on your device, with no account or key. It schedules earliest deadlines first, spreads exam revision over the days before the exam, and mixes subjects so you don't do the same one twice in a row.
+- **AI assistant.** Sends your subjects, tasks, exams and free slots to OpenAI, Anthropic (Claude), Google Gemini, or any OpenAI-compatible URL (OpenRouter, Groq, a local Ollama, your own proxy). You can also give it notes like "Physics is my weakest subject".
+
+Both engines can only use **free slots the app works out itself**: inside your availability, and not clashing with timed events or sessions you already accepted. Anything the AI returns outside those slots is thrown away, so it can't invent times.
+
+**About the API key.** This is a static site on GitHub Pages, so there's no server to hide a key on. Any key in the code would be public. Instead, you paste **your own key** in *Settings → AI planner*:
+
+- It's stored only in your browser, in a separate `localStorage` entry. It is **never included in backups**, and it's sent only to the provider you picked.
+- Turn off *Remember key* to keep it for the current tab only (better on shared computers).
+- You pay the provider for what you use. Planning a few weeks on a small model costs a fraction of a cent.
+- If you'd rather keep a key server-side, put it behind a small proxy (for example a Cloudflare Worker) that speaks the OpenAI chat-completions format, and choose *Custom*.
+
+## Focus lock
+
+Turn it on with the **Lock** button on the timer, or in *Settings → Timer*. When a focus session starts:
+
+- The timer goes **fullscreen**, and in Chrome/Edge the **Keyboard Lock API** captures keys like `Esc` (you have to hold `Esc` to leave fullscreen).
+- You can't open other pages of the app until the session ends, and closing or reloading the tab asks *"Leave site?"*.
+- **Leaving is detected**: switching tab, minimising, another window taking focus, leaving fullscreen, or reloading. Each one is a *lock break*:
+  - **Pause** (default): the timer stops the moment you leave. A screen asks you to come back, and it carries on from there.
+  - **Flag & deduct**: the timer keeps going, but the time you were away is taken off the session and the session is saved with the number of lock breaks.
+- *End session* saves the time you've done (like Skip) and unlocks.
+
+**Limits (it's a web page):** browsers don't let a site block Alt+Tab / Cmd+Tab, the Windows key, other apps or your phone, and they show their own "press Esc to exit" message. So focus lock doesn't pretend to block them. It detects them and makes sure time spent elsewhere never counts. The keyboard capture only works in Chromium browsers, and fullscreen isn't available on iPhone (detecting when you leave still works there).
 
 ## How the timer works
 
@@ -182,6 +220,9 @@ Click **"explore with sample data"** on the welcome screen to see it filled in.
 └── js/
     ├── app.js              Starts everything, page switching, shortcuts, Spotify
     ├── timer.js            The timer logic
+    ├── focuslock.js        Focus lock: fullscreen, keyboard lock, leave detection
+    ├── planner.js          Free slots, the built-in planner, checking AI plans
+    ├── ai.js               Calls the AI provider with your own key
     ├── storage.js          Saving, loading, backup and restore
     ├── analytics.js        Stats maths and the Study Coach
     ├── charts.js           Bar, donut, line, heatmap and ring charts
@@ -198,6 +239,7 @@ Click **"explore with sample data"** on the welcome screen to see it filled in.
         ├── tasks.js
         ├── subjects.js
         ├── calendar.js
+        ├── planner.js
         ├── stats.js
         └── settings.js
 ```
@@ -207,6 +249,10 @@ Click **"explore with sample data"** on the welcome screen to see it filled in.
 ## Preview
 
 <table>
+  <tr>
+    <td width="50%"><img src="screenshots/planner.png" alt="Study planner" /><p align="center"><sub>Study planner with AI-proposed sessions</sub></p></td>
+    <td width="50%"><img src="screenshots/focus-lock.png" alt="Focus lock" /><p align="center"><sub>Focus lock: leaving pauses the session</sub></p></td>
+  </tr>
   <tr>
     <td width="50%"><img src="screenshots/tasks.png" alt="Tasks" /><p align="center"><sub>Tasks, grouped by when they're due</sub></p></td>
     <td width="50%"><img src="screenshots/calendar.png" alt="Calendar" /><p align="center"><sub>Calendar with exams and study time</sub></p></td>
@@ -241,12 +287,12 @@ Click **"explore with sample data"** on the welcome screen to see it filled in.
 | `F` | Full-screen focus mode |
 | `M` | Music panel |
 | `N` | New task (on the Tasks page) |
-| `1` – `7` | Switch pages |
+| `1` – `8` | Switch pages (not while focus lock is on) |
 
 ## What's next
 
 - Syncing between devices
-- An AI chat coach
+- An AI chat coach (the planner already uses AI to build your timetable)
 - More themes
 
 Found a bug or got an idea? Open an issue.

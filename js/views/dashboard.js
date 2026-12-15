@@ -72,11 +72,13 @@ function todayCard() {
     .filter((t) => t.plannedFor === today || (t.due === today) || (t.done && t.doneAt && dateKey(new Date(t.doneAt)) === today && (t.plannedFor === today || t.due === today)))
     .sort((a, b) => a.done - b.done);
   const done = list.filter((t) => t.done).length;
-  const body = list.length
+  const planned = getState().plan.filter((p) => p.date === today && (p.status === "accepted" || p.status === "done")).sort((a, b) => a.start.localeCompare(b.start));
+  const plannedHtml = planned.length ? `<h4 class="mini-head">Planned sessions <a href="#planner" class="link">Planner</a></h4><ul class="session-mini">${planned.map((p) => `<li><span class="dot" style="background:${subjectInfo(p.subjectId).color}"></span>${esc(p.title)}<span class="muted">${esc(p.start)}${p.status === "done" ? " · done" : ""}</span>${p.status === "accepted" ? `<button class="icon-btn" data-action="start-plan" data-id="${p.id}" title="Start this session">${icon("play", 13)}</button>` : ""}</li>`).join("")}</ul>` : "";
+  const body = plannedHtml + (list.length
     ? `<div class="progress-line"><div style="width:${(done / list.length) * 100}%"></div></div>
        <p class="muted small">${done} of ${list.length} done</p>
        <ul class="task-list compact">${list.map((t) => taskRow(t, { compact: true })).join("")}</ul>`
-    : emptyState("sun", "Nothing planned yet", "Pick a few tasks for today — tap the sun icon on any task.", `<a href="#tasks" class="btn btn-ghost btn-sm">Go to tasks</a>`);
+    : planned.length ? "" : emptyState("sun", "Nothing planned yet", "Pick a few tasks for today — tap the sun icon on any task, or build a timetable in the Planner.", `<a href="#planner" class="btn btn-ghost btn-sm">Open planner</a>`));
   return card("Today's plan", body, { iconName: "sun", action: `<button class="icon-btn" data-action="add-task" data-today="1" title="Add a task for today">${icon("plus")}</button>` });
 }
 

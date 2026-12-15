@@ -4,6 +4,7 @@
 
 const KEY = "focus-studio:data";
 const SOUND_KEY = "focus-studio:custom-sound";
+const AI_KEY = "focus-studio:ai-key";
 const VERSION = 1;
 
 export const defaultSettings = () => ({
@@ -31,6 +32,19 @@ export const defaultSettings = () => ({
     coach: true, goal: true, streak: true, quote: true, today: true,
     exams: true, deadlines: true, week: true, subjects: true,
   },
+  focusLock: false, // fullscreen + leave detection while a focus session runs
+  lockPenalty: "pause", // "pause" | "flag" (keep running, time away isn't counted)
+  planner: {
+    horizon: 14, // days ahead to plan
+    maxPerDay: 4,
+    sessionMin: 0, // 0 = use the focus length
+    breakMin: 10,
+    engine: "local", // "local" (built-in) | "ai"
+    notes: "",
+    // Keyed by Date#getDay() (0 = Sunday). Comma-separated "HH:MM-HH:MM" windows.
+    availability: { 0: "14:00-17:00", 1: "17:00-20:00", 2: "17:00-20:00", 3: "17:00-20:00", 4: "17:00-20:00", 5: "16:00-18:00", 6: "10:00-12:30, 14:00-17:00" },
+  },
+  ai: { provider: "openai", model: "", baseUrl: "", remember: true },
   onboarded: false,
 });
 
@@ -41,6 +55,7 @@ const blank = () => ({
   tasks: [],
   events: [], // calendar: exams, meetings, deadlines, revision
   sessions: [], // finished focus / stopwatch sessions
+  plan: [], // planned study sessions (planner page): proposed / accepted / done
   timer: null, // live timer state, so a refresh doesn't lose it
   notified: [], // reminder ids already shown
 });
@@ -80,7 +95,10 @@ function migrate(data) {
   out.settings = { ...base.settings, ...(data.settings || {}) };
   out.settings.dashboard = { ...base.settings.dashboard, ...(data.settings?.dashboard || {}) };
   out.settings.ambient = { ...base.settings.ambient, ...(data.settings?.ambient || {}) };
-  for (const k of ["subjects", "tasks", "events", "sessions", "notified"]) {
+  out.settings.planner = { ...base.settings.planner, ...(data.settings?.planner || {}) };
+  out.settings.planner.availability = { ...base.settings.planner.availability, ...(data.settings?.planner?.availability || {}) };
+  out.settings.ai = { ...base.settings.ai, ...(data.settings?.ai || {}) };
+  for (const k of ["subjects", "tasks", "events", "sessions", "plan", "notified"]) {
     if (!Array.isArray(out[k])) out[k] = [];
   }
   out.version = VERSION;
@@ -134,6 +152,7 @@ export function importJSON(text) {
 export function resetAll() {
   state = blank();
   try { localStorage.removeItem(SOUND_KEY); } catch { /* ignore */ }
+  setAiKey("", false);
   flush();
   listeners.forEach((l) => l(state));
 }
@@ -143,6 +162,20 @@ export function replaceState(next) {
   state = migrate(next);
   flush();
   listeners.forEach((l) => l(state));
+}
+
+/* The AI API key lives outside the main data blob so it never ends up in
+   JSON backups. "remember" keeps it in localStorage; otherwise it only lasts
+   for this tab (sessionStorage). */
+export function getAiKey() {
+  try { return sessionStorage.getItem(AI_KEY) || localStorage.getItem(AI_KEY) || ""; } catch { return ""; }
+}
+export function setAiKey(key, remember) {
+  try {
+    localStorage.removeItem(AI_KEY);
+    sessionStorage.removeItem(AI_KEY);
+    if (key) (remember ? localStorage : sessionStorage).setItem(AI_KEY, key);
+  } catch { /* storage blocked */ }
 }
 
 /* Custom alarm sound is stored separately because it can be large */
