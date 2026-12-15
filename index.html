@@ -11,6 +11,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <script>
+    (function () {
+      var d = new URLSearchParams(location.search).get("d");
+      if (!/^[123]$/.test(d || "")) return;
+      document.documentElement.dataset.design = d;
+      document.write('<link rel="stylesheet" href="css/proto/direction-' + d + '.css">');
+    })();
+  </script>
 </head>
 <body>
   <div class="app">
