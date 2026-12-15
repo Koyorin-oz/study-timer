@@ -1,0 +1,7 @@
+{
+  "name": "focus-studio",
+  "private": true,
+  "type": "module",
+  "description": "Static study app (GitHub Pages) plus one Vercel function: the built-in AI planner relay in api/plan.js",
+  "engines": { "node": ">=20" }
+}

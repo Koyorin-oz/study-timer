@@ -1,6 +1,6 @@
 // views/settings.js — every preference in one place. Changes save instantly.
 
-import { getState, update, exportJSON, importJSON, resetAll, setCustomSound, getCustomSound } from "../storage.js";
+import { getState, update, exportJSON, importJSON, resetAll, setCustomSound, getCustomSound, getAiKey, setAiKey } from "../storage.js";
 import { icon } from "../icons.js";
 import { ACCENTS, PRESETS, SOUNDS, QUALIFICATIONS } from "../data.js";
 import { playAlarm } from "../sound.js";
@@ -10,6 +10,8 @@ import { loadSampleData } from "../actions.js";
 import { exportCsv } from "./stats.js";
 import { exportIcs } from "./calendar.js";
 import * as timer from "../timer.js";
+import { PROVIDERS, testConnection } from "../ai.js";
+import { keyboardLockSupported } from "../focuslock.js";
 import { esc, download, todayKey, clamp } from "../utils.js";
 
 const row = (label, hint, control) => `
@@ -28,7 +30,7 @@ export default {
     el.innerHTML = `
       ${pageHeader("Settings", "Changes are saved automatically on this device.")}
       <nav class="set-nav">
-        ${[["set-look", "Appearance"], ["set-timer", "Timer"], ["set-sound", "Sounds"], ["set-goals", "Goals"], ["set-mode", "Study / work"], ["set-data", "Data"]].map(([id, l]) => `<a href="#settings" data-action="jump" data-id="${id}">${l}</a>`).join("")}
+        ${[["set-look", "Appearance"], ["set-timer", "Timer"], ["set-sound", "Sounds"], ["set-goals", "Goals"], ["set-ai", "AI planner"], ["set-mode", "Study / work"], ["set-data", "Data"]].map(([id, l]) => `<a href="#settings" data-action="jump" data-id="${id}">${l}</a>`).join("")}
       </nav>
       <div class="settings">
         ${section("set-look", "Appearance", "sun", `
@@ -44,6 +46,9 @@ export default {
           ${row("Auto-start breaks", "Start the break as soon as focus ends", toggle("autoStartBreaks", s.autoStartBreaks))}
           ${row("Auto-start focus", "Start the next session when a break ends", toggle("autoStartFocus", s.autoStartFocus))}
           ${row("Focus guard", "Leaving this tab during focus counts as a distraction", toggle("tabAwayDistraction", s.tabAwayDistraction))}
+          ${row(`${icon("lock", 14, "inline-icon")} Focus lock`, `Turns on by itself when a focus session starts: fullscreen on the timer${keyboardLockSupported() ? ", with the keyboard captured" : ""}, and you can't open other pages of the app until it ends.`, toggle("focusLock", s.focusLock))}
+          ${row("If you leave a locked session", s.lockPenalty === "flag" ? "Timer keeps going, time away is taken off and the session is flagged" : "Timer pauses until you come back", `<div class="segmented small">${[["pause", "Pause"], ["flag", "Flag & deduct"]].map(([k, l]) => `<button class="${s.lockPenalty === k ? "active" : ""}" data-action="lock-penalty" data-v="${k}">${l}</button>`).join("")}</div>`)}
+          <p class="muted tiny set-note">${icon("alert", 12)} Web pages can't block Alt+Tab, Cmd+Tab, the Windows key or other apps. Focus lock detects leaving the tab, the window or fullscreen (and reloads) and applies the rule above, so time spent elsewhere never counts.</p>
           ${row("Stopwatch break reminder", "Remind me to rest after (0 = off)", number("breakReminder", s.breakReminder, 0, 240, "min"))}
         `)}
         ${section("set-sound", "Sounds & notifications", "bell", `
@@ -58,6 +63,7 @@ export default {
           ${row("Daily focus goal", "", number("dailyGoal", s.dailyGoal, 10, 960, "min"))}
           ${row("Weekly focus goal", "", number("weeklyGoal", s.weeklyGoal, 30, 6000, "min"))}
         `)}
+        ${aiSection()}
         ${section("set-mode", "Study / work", "graduation", `
           ${row("Use Focus Studio for", "Changes which features and labels you see", `<div class="segmented small">${[["student", "Studying"], ["professional", "Work"], ["both", "Both"]].map(([k, l]) => `<button class="${s.mode === k ? "active" : ""}" data-action="mode" data-v="${k}">${l}</button>`).join("")}</div>`)}
           ${row("Default qualification", "Used when adding subjects", `<select data-set="qualification">${Object.keys(QUALIFICATIONS).map((q) => `<option ${q === s.qualification ? "selected" : ""}>${esc(q)}</option>`).join("")}</select>`)}
@@ -93,6 +99,9 @@ export default {
       case "theme": update((s) => (s.settings.theme = v)); return true;
       case "accent": update((s) => (s.settings.accent = v)); return true;
       case "mode": update((s) => (s.settings.mode = v)); return true;
+      case "lock-penalty": update((s) => (s.settings.lockPenalty = v)); return true;
+      case "ai-remove-key": setAiKey("", false); toast("API key removed from this browser"); this.rerender(); return true;
+      case "ai-test": testAi(target); return true;
       case "preset": {
         const p = PRESETS[v];
         update((s) => Object.assign(s.settings, { preset: v, focus: p.focus, short: p.short, long: p.long }));
@@ -121,6 +130,7 @@ export default {
   },
 
   async onChange(target) {
+    if (target.dataset.ai) return changeAi(target, this);
     if (target.id === "sound-file") return uploadSound(target);
     if (target.id === "import-file") return importFile(target);
     const key = target.dataset.set;
@@ -180,4 +190,61 @@ function importFile(input) {
   };
   reader.readAsText(file);
   input.value = "";
+}
+
+/* ---------- AI planner (built-in relay or bring your own key) ---------- */
+function aiSection() {
+  const a = getState().settings.ai;
+  const provider = a.provider in PROVIDERS ? a.provider : "builtin";
+  const p = PROVIDERS[provider];
+  const key = getAiKey();
+  const custom = provider === "custom";
+  const builtin = provider === "builtin";
+  const providerRow = row("Provider", builtin ? "Free for everyone, with fair-use limits. Pick a provider below to use your own key instead." : custom ? "Any OpenAI-compatible API: OpenRouter, Groq, a local Ollama, or your own proxy" : p.keyUrl ? `Get a key: <a class="link" href="${p.keyUrl}" target="_blank" rel="noopener">${esc(new URL(p.keyUrl).host)}</a>` : "", `<select data-ai="provider" class="wide-input">${selectOptions(Object.fromEntries(Object.entries(PROVIDERS).map(([k, v]) => [k, v.label])), provider)}</select>`);
+  if (builtin) return section("set-ai", "AI planner", "sparkle", `
+    <p class="muted small">The planner's AI assistant works out of the box through <strong>Focus Studio's relay</strong>: a small server that holds the shared key, so no key ever reaches your browser. It only accepts planning requests, sends your subjects, tasks, exams and free slots to Google Gemini, and keeps nothing itself. If it's busy or over its daily limit, the planner falls back to the offline planner.</p>
+    ${providerRow}
+    ${row("Check it works", "Pings the relay", `<button class="btn btn-ghost btn-sm" data-action="ai-test">${icon("zap", 13)} Test connection</button>`)}
+  `);
+  return section("set-ai", "AI planner", "sparkle", `
+    <p class="muted small">Bring your own key: your key is stored only in this browser, is never included in backups, and is sent only to the provider you pick. You pay that provider for usage (planning a month costs a fraction of a cent on small models). Switch the provider back to Built-in AI to use the shared relay.</p>
+    ${providerRow}
+    ${custom ? row("Base URL", "Must end before /chat/completions and allow requests from this site (CORS)", `<input type="url" data-ai="baseUrl" value="${esc(a.baseUrl)}" placeholder="https://openrouter.ai/api/v1" class="wide-input">`) : ""}
+    ${row("Model", p.model ? `Default: ${p.model}` : "Required for a custom URL", `<input data-ai="model" value="${esc(a.model)}" placeholder="${esc(p.model || "model name")}" class="wide-input" autocomplete="off" spellcheck="false">`)}
+    ${row("API key", key ? `Saved ${a.remember ? "on this device" : "for this tab only"} · ends in …${esc(key.slice(-4))}` : custom ? "Optional for a custom URL" : "Not set", `<div class="inline"><input type="password" data-ai="key" placeholder="${key ? "Replace key…" : "Paste your key"}" class="wide-input" autocomplete="off" spellcheck="false" aria-label="API key">${key ? `<button class="btn btn-ghost btn-sm" data-action="ai-remove-key">Remove</button>` : ""}</div>`)}
+    ${row("Remember key", "Off = forgotten when you close this tab (safer on shared computers)", `<input type="checkbox" class="switch" data-ai="remember" ${a.remember ? "checked" : ""} aria-label="Remember key">`)}
+    ${row("Check it works", "Sends a tiny test request", `<button class="btn btn-ghost btn-sm" data-action="ai-test">${icon("zap", 13)} Test connection</button>`)}
+  `);
+}
+
+function changeAi(target, view) {
+  const field = target.dataset.ai;
+  if (field === "key") {
+    const key = target.value.trim();
+    if (!key) return;
+    setAiKey(key, getState().settings.ai.remember);
+    target.value = "";
+    toast("API key saved in this browser", { type: "success" });
+    view.rerender();
+    return;
+  }
+  const value = field === "remember" ? target.checked : target.value.trim();
+  update((s) => (s.settings.ai[field] = value));
+  if (field === "remember" && getAiKey()) setAiKey(getAiKey(), value);
+  if (field === "provider") update((s) => (s.settings.ai.model = ""));
+}
+
+async function testAi(btn) {
+  btn.disabled = true;
+  const label = btn.innerHTML;
+  btn.innerHTML = `<span class="spinner"></span> Testing…`;
+  try {
+    await testConnection();
+    toast("Connected — the AI planner is ready.", { type: "success" });
+  } catch (err) {
+    toast(err.message || "Test failed.", { type: "error", duration: 8000 });
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = label;
+  }
 }

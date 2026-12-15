@@ -71,12 +71,25 @@ export function togglePlanToday(id) {
 }
 
 /** Link the timer to a task and jump to the timer page */
-export function focusOn({ taskId = "", subjectId = "" } = {}) {
+export function focusOn({ taskId = "", subjectId = "", planId = "" } = {}) {
   const task = getState().tasks.find((t) => t.id === taskId);
-  timer.linkTo({ taskId, subjectId: task ? task.subjectId : subjectId });
+  timer.linkTo({ taskId, subjectId: task ? task.subjectId : subjectId, planId });
   if (timer.T().mode !== "pomodoro") timer.setMode("pomodoro");
   if (timer.T().phase !== "focus" && timer.T().status !== "running") timer.setPhase("focus");
   location.hash = "#timer";
+}
+
+/** Start a planned session: link the timer to it and open the timer */
+export function startPlanned(id) {
+  const p = getState().plan.find((x) => x.id === id);
+  if (!p) return;
+  if (timer.inFocusSession() && timer.T().planId !== id) {
+    toast("Finish or end the current focus session first.", { type: "error" });
+    location.hash = "#timer";
+    return;
+  }
+  focusOn({ taskId: p.taskId, subjectId: p.subjectId, planId: p.id });
+  if (p.title && !timer.T().note) timer.setNote(p.title);
 }
 
 /* ================= Subjects & projects ================= */

@@ -7,6 +7,7 @@ import { ACCENTS } from "./data.js";
 import { toast, notify } from "./ui.js";
 import * as timer from "./timer.js";
 import * as A from "./actions.js";
+import * as lock from "./focuslock.js";
 import { fmtClock, esc, todayKey } from "./utils.js";
 
 import dashboard from "./views/dashboard.js";
@@ -16,14 +17,16 @@ import subjects from "./views/subjects.js";
 import calendar from "./views/calendar.js";
 import stats from "./views/stats.js";
 import settings from "./views/settings.js";
+import planner from "./views/planner.js";
 
-const VIEWS = { dashboard, timer: timerView, tasks, subjects, calendar, stats, settings };
+const VIEWS = { dashboard, timer: timerView, tasks, subjects, calendar, planner, stats, settings };
 const NAV = [
   ["dashboard", "Dashboard", "home"],
   ["timer", "Timer", "timer"],
   ["tasks", "Tasks", "tasks"],
   ["subjects", "Subjects", "book"],
   ["calendar", "Calendar", "calendar"],
+  ["planner", "Planner", "wand"],
   ["stats", "Statistics", "chart"],
   ["settings", "Settings", "settings"],
 ];
@@ -76,6 +79,10 @@ function renderCurrent() {
 }
 
 function go() {
+  if (lock.blocksNavigation() && route() !== "timer") {
+    history.replaceState(null, "", "#timer");
+    toast("Focus lock is on — finish or end the session to leave the timer.");
+  }
   const next = route();
   const changed = next !== current;
   current = next;
@@ -108,6 +115,7 @@ const COMMON = {
   "delete-subject": (el) => A.deleteSubject(el.dataset.id),
   "add-event": (el) => A.eventModal(null, { type: el.dataset.type, date: el.dataset.date }),
   "edit-event": (el) => { const e = getState().events.find((x) => x.id === el.dataset.id); if (e) A.eventModal(e); },
+  "start-plan": (el) => A.startPlanned(el.dataset.id),
 };
 
 // "Add a task for today" (dashboard) pre-ticks "Plan for today"
@@ -136,9 +144,10 @@ viewEl.addEventListener("submit", (e) => VIEWS[current].onSubmit?.(e.target, e))
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const typing = e.target.closest("input, textarea, select, [contenteditable]");
-  if (typing || document.querySelector(".modal-backdrop")) return;
+  if (typing || document.querySelector(".modal-backdrop, .lock-overlay")) return;
   if (e.key === "Escape" && document.body.classList.contains("zen")) return toggleZen(false);
-  if (/^[1-7]$/.test(e.key)) { location.hash = "#" + NAV[Number(e.key) - 1][0]; return; }
+  if (lock.active() && (/^[1-8]$/.test(e.key) || e.key.toLowerCase() === "f")) return;
+  if (/^[1-8]$/.test(e.key)) { location.hash = "#" + NAV[Number(e.key) - 1][0]; return; }
   if (e.key.toLowerCase() === "m") { toggleMusic(); return; }
   VIEWS[current].onKey?.(e);
 });
@@ -174,7 +183,8 @@ document.addEventListener("visibilitychange", () => {
   const focusing = t.mode === "pomodoro" && t.phase === "focus" && t.status === "running";
   if (document.hidden) {
     flush();
-    if (focusing && getState().settings.tabAwayDistraction) { awayDuringFocus = true; timer.addDistraction(); }
+    // With focus lock on, the lock handles leaving (and counts it as a lock break)
+    if (focusing && getState().settings.tabAwayDistraction && !lock.active()) { awayDuringFocus = true; timer.addDistraction(); }
   } else if (awayDuringFocus) {
     awayDuringFocus = false;
     if (focusing) toast("Welcome back — leaving the tab counted as a distraction.");
@@ -280,6 +290,7 @@ function start() {
   applyTheme();
   subscribe(() => { applyTheme(); renderNav(); renderCurrent(); });
   window.addEventListener("hashchange", go);
+  lock.init();
   go();
   timer.startTicker();
   checkReminders();

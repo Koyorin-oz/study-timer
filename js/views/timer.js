@@ -8,6 +8,7 @@ import { setAmbient } from "../sound.js";
 import { subjectSelect, toast, confirmBox } from "../ui.js";
 import { card } from "../components.js";
 import * as timer from "../timer.js";
+import * as lock from "../focuslock.js";
 import { esc, fmtClock, todayKey } from "../utils.js";
 
 const R = 140; // ring radius
@@ -59,7 +60,9 @@ function ambientCard() {
 function linkCard() {
   const t = timer.T();
   const tasks = getState().tasks.filter((x) => !x.done && (!t.subjectId || x.subjectId === t.subjectId));
+  const planned = t.planId && getState().plan.find((p) => p.id === t.planId);
   return card("Working on", `
+    ${planned ? `<p class="plan-link">${icon("wand", 14)}<span>Planned session: <strong>${esc(planned.title)}</strong> · ${esc(planned.start)}</span></p>` : ""}
     <label class="field"><span>Subject / project</span>${subjectSelect("link-subject", t.subjectId)}</label>
     <label class="field"><span>Task</span><select id="link-task" name="link-task">
       <option value="">No specific task</option>
@@ -90,6 +93,7 @@ export default {
               <button class="${snap.mode === "stopwatch" ? "active" : ""}" data-action="mode" data-mode="stopwatch">Stopwatch</button>
             </div>
             <div class="stage-tools">
+              <button class="icon-btn lock-toggle ${getState().settings.focusLock ? "is-on" : ""}" data-action="focus-lock" title="Focus lock: ${getState().settings.focusLock ? "on" : "off"}" aria-pressed="${getState().settings.focusLock}">${icon(getState().settings.focusLock ? "lock" : "unlock")}<span>Lock</span></button>
               <button class="icon-btn" data-action="music" title="Music (Spotify)">${icon("music")}</button>
               <button class="icon-btn" data-action="fullscreen" title="Full-screen focus (F)">${icon("expand")}</button>
             </div>
@@ -108,12 +112,16 @@ export default {
           </div>
           ${sessionDots(snap)}
           <div class="controls">${controlsHtml(snap)}</div>
+          <p class="lock-status" id="lock-status" aria-live="polite"></p>
+          ${getState().settings.focusLock ? `<p class="lock-hint muted tiny">${icon("lock", 12)} Focus lock is on: every focus session goes fullscreen${lock.keyboardLockSupported() ? " and captures the keyboard" : ""}. Leaving the tab, the window or fullscreen ${getState().settings.lockPenalty === "flag" ? "flags the session and takes the time away off" : "pauses the session"}. Browsers can't block Alt+Tab or other apps; they can only detect them.</p>` : ""}
           ${snap.mode === "pomodoro" ? `
             <div class="stage-foot">
               <button class="btn btn-ghost btn-sm" data-action="distraction" title="Log a distraction (D)">${icon("eye", 15)} Distracted <span class="badge">${snap.distractions}</span></button>
               <button class="btn btn-ghost btn-sm zen-exit" data-action="fullscreen">${icon("shrink", 15)} Exit focus mode</button>
-            </div>` : `<div class="stage-foot"><button class="btn btn-ghost btn-sm zen-exit" data-action="fullscreen">${icon("shrink", 15)} Exit focus mode</button></div>`}
+              <button class="btn btn-ghost btn-sm lock-end" data-action="lock-end">${icon("stop", 13)} End session</button>
+            </div>` : `<div class="stage-foot"><button class="btn btn-ghost btn-sm zen-exit" data-action="fullscreen">${icon("shrink", 15)} Exit focus mode</button><button class="btn btn-ghost btn-sm lock-end" data-action="lock-end">${icon("stop", 13)} End session</button></div>`}
           ${snap.mode === "pomodoro" ? presetsHtml() : ""}
+          <p class="lock-banner">${icon("alert", 12)} ${getState().settings.lockPenalty === "flag" ? "Leaving this screen flags the session and time away isn't counted." : "Leaving this screen pauses the session."} Browsers can't block Alt+Tab, they only detect it.${lock.keyboardLockSupported() ? " Hold Esc to leave fullscreen." : ""}</p>
           <p class="kbd-hint muted tiny">Shortcuts: <kbd>Space</kbd> start/pause · <kbd>R</kbd> reset · <kbd>S</kbd> skip · <kbd>D</kbd> distraction · <kbd>F</kbd> focus mode</p>
         </section>
         <aside class="timer-side">
@@ -130,6 +138,8 @@ export default {
     if (!time) return;
     const fill = document.getElementById("dial-fill");
     const sub = document.getElementById("dial-sub");
+    const ls = document.getElementById("lock-status");
+    if (ls) ls.innerHTML = lock.statusHtml(snap);
     if (snap.mode === "stopwatch") {
       time.textContent = fmtClock(snap.swElapsed);
       fill.style.strokeDashoffset = C * (1 - ((snap.swElapsed % 3600000) / 3600000));
@@ -175,6 +185,14 @@ export default {
       }
       case "custom-times": location.hash = "#settings"; setTimeout(() => document.getElementById("set-timer")?.scrollIntoView({ behavior: "smooth" }), 80); break;
       case "fullscreen": toggleZen(); break;
+      case "lock-end": lock.endSession(); break;
+      case "focus-lock": {
+        const on = !s.focusLock;
+        update((st) => (st.settings.focusLock = on));
+        toast(on ? "Focus lock on. It kicks in when a focus session starts." : "Focus lock off.", { type: on ? "success" : "info" });
+        if (on && timer.isFocusRunning()) timer.notifyChange(); // engage now, during this click
+        break;
+      }
       case "music": document.dispatchEvent(new CustomEvent("music:toggle")); break;
       case "ambient": {
         const k = target.dataset.sound;
@@ -225,6 +243,7 @@ export default {
 /* Full-screen "zen" focus mode: hides everything except the timer */
 export function toggleZen(force) {
   const on = force ?? !document.body.classList.contains("zen");
+  if (!on && lock.active()) return; // the lock owns fullscreen until the session ends
   document.body.classList.toggle("zen", on);
   try {
     if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
@@ -233,5 +252,5 @@ export function toggleZen(force) {
 }
 
 document.addEventListener("fullscreenchange", () => {
-  if (!document.fullscreenElement) document.body.classList.remove("zen");
+  if (!document.fullscreenElement && !lock.active()) document.body.classList.remove("zen");
 });
