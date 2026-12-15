@@ -1,39 +1,4 @@
-<div align="center">
-
-<img src="docs/banner.png" alt="Focus Studio" width="100%" />
-
-<br />
-
-**A study timer that got a bit out of hand.**<br />
-**Pomodoro timer, to-do list, exam countdowns and stats, all in one tab. No sign-up, no ads.**
-
-<br />
-
-[![Deploy](https://github.com/Koyorin-oz/study-timer/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/Koyorin-oz/study-timer/actions/workflows/pages/pages-build-deployment)
-![HTML](https://img.shields.io/badge/HTML-E34F26?logo=html5&logoColor=white)
-![CSS](https://img.shields.io/badge/CSS-1572B6?logo=css&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)
-![Frameworks](https://img.shields.io/badge/frameworks-none-7c6cf2)
-![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-ffd166)
-
-### [→ Try it live](https://koyorin-oz.github.io/study-timer/)
-
-[What this fork adds](#what-this-fork-adds) ·
-[Overview](#overview) ·
-[How a session goes](#how-a-session-goes) ·
-[Features](#features) ·
-[How the timer works](#how-the-timer-works) ·
-[Running it](#running-it) ·
-[Preview](#preview)
-
-<br />
-
-<img src="docs/demo.gif" alt="Picking a task from the Study Coach, running a focus session, adding a task, checking stats and switching colours" width="880" />
-
-<sub>Starting a task from the Study Coach, a focus session finishing, adding a task, the stats page and the colour themes.</sub>
-
-</div>
+# Focus Studio, with an AI study planner and automatic focus mode
 
 ## What this fork adds
 
@@ -73,6 +38,47 @@ This is a fork of [oomxxrr/study-timer](https://github.com/oomxxrr/study-timer),
 **A relay built so the shared key can't be abused.**
 - *Problem:* a static site can't hide an API key, and an open proxy gets used as a free chatbot.
 - *What it does:* the built-in AI goes through one small Vercel function, [`api/plan.js`](api/plan.js), that holds the key in an environment variable. It only accepts planning requests from this site, has a fixed model, prompt and output size, caps request size, rate-limits each visitor, and stores nothing. [Details and setup](#study-planner-ai).
+
+<sub>Below is the original README by <a href="https://github.com/oomxxrr">oomxxrr</a>, updated to cover the new features.</sub>
+
+---
+
+<div align="center">
+
+<img src="docs/banner.png" alt="Focus Studio" width="100%" />
+
+<br />
+
+**A study timer that got a bit out of hand.**<br />
+**Pomodoro timer, to-do list, exam countdowns and stats, all in one tab. No sign-up, no ads.**
+
+<br />
+
+[![Deploy](https://github.com/Koyorin-oz/study-timer/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/Koyorin-oz/study-timer/actions/workflows/pages/pages-build-deployment)
+![HTML](https://img.shields.io/badge/HTML-E34F26?logo=html5&logoColor=white)
+![CSS](https://img.shields.io/badge/CSS-1572B6?logo=css&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)
+![Frameworks](https://img.shields.io/badge/frameworks-none-7c6cf2)
+![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-ffd166)
+
+### [→ Try it live](https://koyorin-oz.github.io/study-timer/)
+
+[What this fork adds](#what-this-fork-adds) ·
+[Overview](#overview) ·
+[How a session goes](#how-a-session-goes) ·
+[Features](#features) ·
+[How the timer works](#how-the-timer-works) ·
+[Running it](#running-it) ·
+[Preview](#preview)
+
+<br />
+
+<img src="docs/demo.gif" alt="Picking a task from the Study Coach, running a focus session, adding a task, checking stats and switching colours" width="880" />
+
+<sub>Starting a task from the Study Coach, a focus session finishing, adding a task, the stats page and the colour themes.</sub>
+
+</div>
 
 ## Overview
 
