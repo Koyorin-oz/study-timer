@@ -19,6 +19,7 @@
 
 ### [→ Try it live](https://koyorin-oz.github.io/study-timer/)
 
+[What this fork adds](#what-this-fork-adds) ·
 [Overview](#overview) ·
 [How a session goes](#how-a-session-goes) ·
 [Features](#features) ·
@@ -34,6 +35,45 @@
 
 </div>
 
+## What this fork adds
+
+This is a fork of [oomxxrr/study-timer](https://github.com/oomxxrr/study-timer), which built the timer, tasks, subjects, exams and stats. Their app already tracks *what* you study. This fork adds two things a student actually struggles with: **deciding when to study**, and **staying on the session once it starts**. Everything else still works the same way, with no account, no build step, and data kept in your browser.
+
+**[→ Try the fork live](https://koyorin-oz.github.io/study-timer/)** · Changes are in [PR #1](https://github.com/Koyorin-oz/study-timer/pull/1).
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/planner.png" alt="Study planner with a week of AI-proposed sessions" /></td>
+    <td width="50%"><img src="screenshots/focus-auto.png" alt="Focus mode turning on by itself, with a message explaining why" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Built-in AI planning a week around exams and free time</sub></td>
+    <td align="center"><sub>Focus mode switching on by itself when a session starts</sub></td>
+  </tr>
+</table>
+
+**AI study planner, no key needed.**
+- *Problem:* you know your exams and homework, but turning them into "what do I do at 17:00 on Tuesday" is the part that gets skipped.
+- *What it does:* open **Planner**, type the hours you're free each day, and press **Generate plan**. The AI schedules urgent work first, spreads exam revision over the days before each exam, and mixes subjects. It works for everyone straight away, without signing up or pasting a key.
+- *You stay in control:* sessions arrive as proposals you accept, edit or reject. The app checks every one and only allows slots inside your free time that don't clash with your calendar. Anything the AI invents outside those slots is thrown away.
+
+**Your own key, or fully offline.**
+- *Problem:* a shared AI can be busy, rate-limited, or not wanted at all.
+- *What it does:* in *Settings → AI planner* you can use your own OpenAI, Claude, Gemini or OpenAI-compatible key, which is stored only in your browser and never included in backups. Or switch the planner to **Offline**, which runs entirely on your device. If the built-in AI is unreachable, the planner falls back to offline by itself, so Generate always gives you a plan.
+
+**One plan, everywhere you look.**
+- *Problem:* a timetable you don't see is a timetable you don't follow.
+- *What it does:* accepted sessions show on the **Calendar**, in the dashboard's **Today's plan**, and in the `.ics` export for Google, Apple or Outlook calendars. Press ▶ on a session and the timer starts already linked to its subject and task. When the focus session ends, that session is marked done.
+
+**Automatic focus mode.**
+- *Problem:* a Pomodoro timer only measures time; it can't tell whether you spent the 25 minutes on the task or in another tab.
+- *What it does:* as soon as a focus session starts, the timer goes fullscreen and locks the app to the session, with no button to press. A short message explains why the screen changed and what leaving does, then disappears after a few seconds. Switching tab, leaving fullscreen, another window taking focus or reloading each counts as a **lock break**. It either pauses the timer until you come back, or keeps it running and takes the time away off the session. Time spent elsewhere never counts as study.
+- *Honest about limits:* browsers can't block Alt+Tab or other apps, so it detects them rather than pretending to block them. You can turn it off in *Settings → Timer*.
+
+**A relay built so the shared key can't be abused.**
+- *Problem:* a static site can't hide an API key, and an open proxy gets used as a free chatbot.
+- *What it does:* the built-in AI goes through one small Vercel function, [`api/plan.js`](api/plan.js), that holds the key in an environment variable. It only accepts planning requests from this site, has a fixed model, prompt and output size, caps request size, rate-limits each visitor, and stores nothing. [Details and setup](#study-planner-ai).
+
 ## Overview
 
 I wanted a Pomodoro timer for revising, and every app I tried was either full of ads, wanted an account, or didn't know what an exam was. So I made my own, and then kept adding stuff.
@@ -42,7 +82,7 @@ You pick your subjects, add your tasks and exams, and press start. The timer rem
 
 There's a **Study Coach** on the dashboard that looks at your deadlines and exams and tells you what to do next. It's just rules, not AI, but it's honestly pretty good at catching the thing you forgot about.
 
-Everything is saved in your browser. Nothing gets uploaded anywhere, and it works offline once you've opened it.
+Everything is saved in your browser. Nothing gets uploaded anywhere (except what you choose to send to the AI planner), and it works offline once you've opened it.
 
 ## How a session goes
 
