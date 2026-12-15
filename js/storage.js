@@ -5,7 +5,7 @@
 const KEY = "focus-studio:data";
 const SOUND_KEY = "focus-studio:custom-sound";
 const AI_KEY = "focus-studio:ai-key";
-const VERSION = 2;
+const VERSION = 3;
 
 export const defaultSettings = () => ({
   theme: "system", // "system" | "light" | "dark"
@@ -32,7 +32,7 @@ export const defaultSettings = () => ({
     coach: true, goal: true, streak: true, quote: true, today: true,
     exams: true, deadlines: true, week: true, subjects: true,
   },
-  focusLock: false, // fullscreen + leave detection while a focus session runs
+  focusLock: true, // turns on by itself when a focus session starts: fullscreen + leave detection
   lockPenalty: "pause", // "pause" | "flag" (keep running, time away isn't counted)
   planner: {
     horizon: 14, // days ahead to plan
@@ -106,6 +106,8 @@ function migrate(data) {
     out.settings.ai.provider = "builtin";
     out.settings.planner.engine = "ai";
   }
+  // v3 made focus lock the default for every focus session.
+  if ((data.version || 1) < 3) out.settings.focusLock = true;
   out.version = VERSION;
   return out;
 }

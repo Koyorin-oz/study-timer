@@ -22,6 +22,8 @@ export const keyboardLockSupported = () => Boolean(navigator.keyboard?.lock);
 
 let releasing = false; // we're exiting fullscreen ourselves, not a lock break
 let overlay = null;
+let intro = null;
+const INTRO_MS = 6000;
 
 export const enabled = () => Boolean(getState().settings.focusLock);
 export const active = () => Boolean(timer.T().lock.on);
@@ -50,8 +52,41 @@ function engage() {
     if (!ok && timer.isFocusRunning()) {
       pauseTimer();
       showOverlay("gate");
+    } else {
+      showIntro();
     }
   });
+}
+
+/* ---------------- "Why did the screen change?" message ---------------- */
+
+function showIntro() {
+  hideIntro();
+  const pause = penalty() === "pause";
+  intro = document.createElement("div");
+  intro.className = "lock-intro";
+  intro.setAttribute("role", "status");
+  intro.setAttribute("aria-live", "polite");
+  intro.style.setProperty("--intro-ms", `${INTRO_MS}ms`);
+  intro.innerHTML = `
+    <div class="lock-intro-icon">${icon("lock", 16)}</div>
+    <div>
+      <strong>Focus mode is on</strong>
+      <p>You stay on this page until the session ends. ${pause ? "Leaving the tab, the window or fullscreen pauses the timer." : "If you leave the tab, the window or fullscreen, the time away isn't counted."}</p>
+      <p class="muted tiny">Turn this off in Settings → Timer → Focus lock.</p>
+    </div>
+    <span class="lock-intro-bar" aria-hidden="true"></span>`;
+  document.body.appendChild(intro);
+  const el = intro;
+  setTimeout(() => {
+    el.classList.add("leaving");
+    setTimeout(() => { el.remove(); if (intro === el) intro = null; }, 400);
+  }, INTRO_MS);
+}
+
+function hideIntro() {
+  intro?.remove();
+  intro = null;
 }
 
 export function release() {
@@ -61,6 +96,7 @@ export function release() {
   update(() => {}, { silent: true });
   document.body.classList.remove("locked", "zen");
   hideOverlay();
+  hideIntro();
   try { navigator.keyboard?.unlock?.(); } catch { /* ignore */ }
   if (document.fullscreenElement) {
     releasing = true;
@@ -114,12 +150,14 @@ async function comeBack() {
   if (!ok && fsSupported()) { toast("Fullscreen was blocked. Click the button again.", { type: "error" }); return; }
   const l = timer.T().lock;
   if (l.awaySince) { l.awayMs += Date.now() - l.awaySince; l.awaySince = null; }
-  const wasPausedByLock = Boolean(l.pausedAt) || overlay?.dataset.kind === "gate";
+  const fromGate = overlay?.dataset.kind === "gate";
+  const wasPausedByLock = Boolean(l.pausedAt) || fromGate;
   l.pausedAt = null;
   l.reason = "";
   hideOverlay();
   document.body.classList.add("zen", "locked");
   if (wasPausedByLock && !timer.isFocusRunning()) resumeTimer(); else timer.notifyChange();
+  if (fromGate) showIntro();
 }
 
 /** End the session from inside the lock (time done so far is kept, like Skip) */

@@ -142,7 +142,7 @@ The relay's address is one constant, `BUILTIN_AI_URL` in [`js/ai.js`](js/ai.js).
 
 ## Focus lock
 
-Turn it on with the **Lock** button on the timer, or in *Settings → Timer*. When a focus session starts:
+It's **on by default**: every focus session (each Pomodoro) locks by itself, with no button to press. A short message at the top explains why the screen switched to focus mode, then fades out after a few seconds. To turn it off, use the **Lock** button on the timer or *Settings → Timer → Focus lock*. When a focus session starts:
 
 - The timer goes **fullscreen**, and in Chrome/Edge the **Keyboard Lock API** captures keys like `Esc` (you have to hold `Esc` to leave fullscreen).
 - You can't open other pages of the app until the session ends, and closing or reloading the tab asks *"Leave site?"*.

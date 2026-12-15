@@ -113,7 +113,7 @@ export default {
           ${sessionDots(snap)}
           <div class="controls">${controlsHtml(snap)}</div>
           <p class="lock-status" id="lock-status" aria-live="polite"></p>
-          ${getState().settings.focusLock ? `<p class="lock-hint muted tiny">${icon("lock", 12)} Focus lock is on: starting a focus session goes fullscreen${lock.keyboardLockSupported() ? " and captures the keyboard" : ""}. Leaving the tab, the window or fullscreen ${getState().settings.lockPenalty === "flag" ? "flags the session and takes the time away off" : "pauses the session"}. Browsers can't block Alt+Tab or other apps; they can only detect them.</p>` : ""}
+          ${getState().settings.focusLock ? `<p class="lock-hint muted tiny">${icon("lock", 12)} Focus lock is on: every focus session goes fullscreen${lock.keyboardLockSupported() ? " and captures the keyboard" : ""}. Leaving the tab, the window or fullscreen ${getState().settings.lockPenalty === "flag" ? "flags the session and takes the time away off" : "pauses the session"}. Browsers can't block Alt+Tab or other apps; they can only detect them.</p>` : ""}
           ${snap.mode === "pomodoro" ? `
             <div class="stage-foot">
               <button class="btn btn-ghost btn-sm" data-action="distraction" title="Log a distraction (D)">${icon("eye", 15)} Distracted <span class="badge">${snap.distractions}</span></button>
